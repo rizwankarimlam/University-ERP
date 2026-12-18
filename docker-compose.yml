@@ -1,0 +1,33 @@
+# One command: docker compose up --build   ->  http://localhost:3000
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: university_erp
+    ports:
+      - "5432:5432"
+    volumes:
+      # every *.sql in db/init runs once, in order, on the first start
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d university_erp"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  app:
+    build: ./server
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@db:5432/university_erp
+      PORT: 3000
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
