@@ -7,6 +7,9 @@ and a small Express + Chart.js app sits on top to show it working.
 > **Design rule:** the API never re-checks business rules. It sends a plain `INSERT` and the
 > database accepts or rejects it, so the rules hold for every client: the web app, `psql` or any script.
 
+**🌐 Live demo: [university-erp-bdew.onrender.com](https://university-erp-bdew.onrender.com)**
+<sub>Free hosting: the first visit after a quiet period takes about a minute to wake up. Demo data resets on every restart.</sub>
+
 ![Dashboard](docs/screenshots/dashboard.png)
 
 ---
