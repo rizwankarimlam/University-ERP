@@ -275,4 +275,4 @@ All people, emails and payments in the seed data are **fictional** and generated
 
 ## License
 
-MIT
+[MIT](LICENSE) © 2026 Md. Rizwan Karim Lam

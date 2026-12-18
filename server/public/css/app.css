@@ -198,3 +198,7 @@ input:focus, select:focus, button:focus-visible { outline: 2px solid var(--accen
 .inline-form { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 10px 12px; background: var(--surface-2); border-top: 1px solid var(--border); }
 .inline-form input { width: 120px; }
 .skeleton { color: var(--ink-3); padding: 40px; text-align: center; }
+
+.credit { margin: 0; line-height: 1.6; }
+.credit a { color: var(--ink-2); text-decoration: underline; text-underline-offset: 2px; }
+.credit a:hover { color: var(--accent-2); }
