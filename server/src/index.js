@@ -1,7 +1,7 @@
 require('dotenv').config({ quiet: true });
 const path = require('path');
 const express = require('express');
-const { pool } = require('./db');
+const db = require('./db');
 
 const app = express();
 app.use(express.json());
@@ -12,7 +12,7 @@ app.use('/vendor', express.static(path.join(__dirname, '..', 'node_modules', 'ch
 
 // Health check for hosting platforms (Render, Railway, ...)
 app.get('/api/health', async (req, res) => {
-  try { await pool.query('SELECT 1'); res.json({ ok: true }); }
+  try { await db.query('SELECT 1'); res.json({ ok: true, mode: db.MODE }); }
   catch (e) { res.status(503).json({ ok: false, error: e.message }); }
 });
 
@@ -39,8 +39,15 @@ app.use((err, req, res, next) => {
 });
 
 const port = process.env.PORT || 3000;
-const server = app.listen(port, () => {
-  console.log(`University ERP running at http://localhost:${port}`);
+let server;
+// Prepare the database first (embedded mode builds and seeds it), then accept requests
+db.init().then(() => {
+  server = app.listen(port, () => {
+    console.log(`University ERP running at http://localhost:${port} (database: ${db.MODE})`);
+  });
+}).catch((err) => {
+  console.error('Database start-up failed:', err.message);
+  process.exit(1);
 });
 
-process.on('SIGTERM', () => server.close(() => pool.end()));
+process.on('SIGTERM', () => (server ? server.close(() => db.end()) : process.exit(0)));

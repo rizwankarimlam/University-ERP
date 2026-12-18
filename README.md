@@ -144,44 +144,54 @@ Other triggers:
 
 ## Quick start
 
-### Option A: Docker (easiest)
+The app runs in two modes:
 
-```bash
-docker compose up --build
-```
-Open **http://localhost:3000**. On the first start, PostgreSQL runs every file in `db/init/` automatically.
+- **Embedded:** no `DATABASE_URL`. The real PostgreSQL engine runs *inside* the Node process
+  through [PGlite](https://pglite.dev) (PostgreSQL compiled to WebAssembly). Every start runs `db/init/*.sql` to build fresh demo data.
+  Nothing else needs to be installed.
+- **Server:** `DATABASE_URL` is set. The app connects to your own PostgreSQL 13+ server. Use this for
+  `psql`, the concurrency and security demos, or to keep data between restarts.
 
-### Option B: Local PostgreSQL + Node.js
-
-Requirements: PostgreSQL 13+ (tested on 16) and Node.js 18+.
+### Option A: just Node.js (fastest)
 
 ```bash
 cd server
-cp .env.example .env          # set your PostgreSQL password in DATABASE_URL
 npm install
-npm run db:setup              # creates the database and runs db/init/*.sql in order
-npm start                     # http://localhost:3000
+npm start                     # http://localhost:3000 (embedded PostgreSQL)
 ```
 
-`npm run db:setup` can be re-run at any time to reset the demo data.
+### Option B: your own PostgreSQL server
+
+```bash
+cd server
+cp .env.example .env          # uncomment DATABASE_URL and set your password
+npm install
+npm run db:setup              # creates the database and runs db/init/*.sql in order
+npm start
+```
+`npm run db:setup` can be re-run at any time to reset the data.
 To use plain `psql` instead: `for f in db/init/*.sql; do psql -d university_erp -f "$f"; done`
 
-### Option C: Deploy online for free (Render + Neon)
+### Option C: Docker
 
-1. **Database (Neon, free plan):** create a project at [neon.com](https://neon.com) and copy its
-   connection string (`postgresql://…neon.tech/neondb?sslmode=require`).
-2. **Code:** push this repository to GitHub.
-3. **App (Render, free web service):** *New → Web Service* → pick the repo, then set:
+```bash
+docker compose up --build     # PostgreSQL 16 + the app, http://localhost:3000
+```
 
-   | Setting | Value |
-   |---|---|
-   | Build Command | `cd server && npm install && npm run db:setup` |
-   | Start Command | `cd server && npm start` |
-   | Health Check Path | `/api/health` |
-   | Environment variable | `DATABASE_URL` = your Neon connection string |
+### Option D: deploy online for free (Render)
 
-Every deploy re-creates the demo data, so the online demo starts clean each time.
-On the free plans the app sleeps after 15 minutes without visitors, so the first visit after that takes about a minute.
+*New → Web Service* on [Render](https://render.com) → pick this repository, then set:
+
+| Setting | Value |
+|---|---|
+| Build Command | `cd server && npm install` |
+| Start Command | `cd server && npm start` |
+| Health Check Path | `/api/health` |
+| Instance Type | Free |
+
+No database service is needed, because the embedded PostgreSQL builds the demo data at start-up
+(about 6 s, and it fits in the free plan's 512 MB thanks to the V8 flags in `npm start`).
+The free plan sleeps after 15 minutes without visitors. The next visit wakes it in about a minute with fresh demo data.
 
 ---
 
@@ -253,7 +263,7 @@ university-erp/
 
 ## Tech stack
 
-**PostgreSQL 16** · **Node.js / Express** · **node-postgres (pg)** · **Chart.js** · vanilla JS (no build step) · Docker
+**PostgreSQL 16** · **PGlite** (embedded PostgreSQL) · **Node.js / Express** · **node-postgres (pg)** · **Chart.js** · vanilla JS (no build step) · Docker
 
 ## Data note
 

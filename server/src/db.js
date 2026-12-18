@@ -1,43 +1,63 @@
-const { Pool } = require('pg');
+// Two ways to run the database:
+//  1. DATABASE_URL is set   -> a real PostgreSQL server through node-postgres (pg)
+//  2. DATABASE_URL is unset -> PGlite: the real PostgreSQL engine compiled to WebAssembly,
+//     running inside this Node process. Every start re-creates the demo data from
+//     db/init/*.sql, which makes free hosting easy (no database service, no passwords).
+const fs = require('fs');
+const path = require('path');
 
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL || 'postgres://postgres:postgres@localhost:5432/university_erp',
-  max: 10,
-  // search_path (erp schema) is set on the database itself by db/init/01_schema.sql
-});
+const MODE = process.env.DATABASE_URL ? 'server' : 'embedded';
+const INIT_DIR = path.join(__dirname, '..', '..', 'db', 'init');
 
-// NUMERIC comes back as string by default; the API wants numbers
-const { types } = require('pg');
-types.setTypeParser(types.builtins.NUMERIC, (v) => (v === null ? null : parseFloat(v)));
-// DATE stays a plain 'YYYY-MM-DD' string (no timezone shifting)
-types.setTypeParser(types.builtins.DATE, (v) => v);
-types.setTypeParser(types.builtins.INT8, (v) => (v === null ? null : parseInt(v, 10)));
+let backend; // { query(sql, params) -> rows, end() }
+
+async function init() {
+  if (backend) return backend;
+  if (MODE === 'server') {
+    const { Pool, types } = require('pg');
+    // NUMERIC and BIGINT as JS numbers; DATE as a plain 'YYYY-MM-DD' string
+    types.setTypeParser(types.builtins.NUMERIC, (v) => (v === null ? null : parseFloat(v)));
+    types.setTypeParser(types.builtins.INT8, (v) => (v === null ? null : parseInt(v, 10)));
+    types.setTypeParser(types.builtins.DATE, (v) => v);
+    // search_path (erp schema) is set on the database itself by db/init/01_schema.sql
+    const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 10 });
+    backend = {
+      query: async (sql, params) => (await pool.query(sql, params)).rows,
+      end: () => pool.end(),
+    };
+  } else {
+    const { PGlite, types } = await import('@electric-sql/pglite');
+    const t0 = Date.now();
+    const db = new PGlite({
+      initialMemory: 128 * 1024 * 1024,
+      parsers: {
+        [types.NUMERIC]: (v) => (v === null ? null : parseFloat(v)),
+        [types.INT8]: (v) => (v === null ? null : parseInt(v, 10)),
+        [types.DATE]: (v) => v,
+      },
+    });
+    await db.waitReady;
+    for (const file of fs.readdirSync(INIT_DIR).filter((f) => f.endsWith('.sql')).sort()) {
+      await db.exec(fs.readFileSync(path.join(INIT_DIR, file), 'utf8'));
+    }
+    await db.exec('SET search_path TO erp, public');
+    console.log(`Embedded PostgreSQL (PGlite) ready with demo data in ${Date.now() - t0} ms`);
+    backend = {
+      query: async (sql, params) => (await db.query(sql, params)).rows,
+      end: () => db.close(),
+    };
+  }
+  return backend;
+}
 
 /** Run a query and return rows. */
 async function query(sql, params = []) {
-  const { rows } = await pool.query(sql, params);
-  return rows;
+  return (await init()).query(sql, params);
 }
 
 /** Run a query and return { sql, rows } so the UI can show the SQL behind each panel. */
 async function withSql(sql, params = []) {
   return { sql: dedent(sql), rows: await query(sql, params) };
-}
-
-/** Run fn(client) inside a transaction. */
-async function tx(fn) {
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
-    const result = await fn(client);
-    await client.query('COMMIT');
-    return result;
-  } catch (err) {
-    await client.query('ROLLBACK');
-    throw err;
-  } finally {
-    client.release();
-  }
 }
 
 function dedent(s) {
@@ -46,4 +66,4 @@ function dedent(s) {
   return lines.map((l) => l.slice(indent)).join('\n');
 }
 
-module.exports = { pool, query, withSql, tx };
+module.exports = { MODE, init, query, withSql, end: () => backend && backend.end() };

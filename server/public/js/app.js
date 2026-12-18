@@ -39,6 +39,16 @@
     document.getElementById('semester-pill').textContent = open ? `Registration open · ${open.name}` : 'Registration closed';
   }).catch(() => {});
 
+  // In embedded (demo) mode the database is rebuilt on every start: say so
+  UI.api('/health').then((h) => {
+    if (h.mode !== 'embedded') return;
+    const note = document.createElement('p');
+    note.className = 'muted small';
+    note.style.margin = '0';
+    note.textContent = 'Live demo: data resets when the server restarts. Feel free to try anything.';
+    document.querySelector('.sidebar-foot').prepend(note);
+  }).catch(() => {});
+
   document.getElementById('refresh-mv').addEventListener('click', async (e) => {
     e.target.disabled = true;
     try {

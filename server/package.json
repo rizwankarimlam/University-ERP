@@ -1,12 +1,12 @@
 {
   "name": "university-erp",
   "version": "1.0.0",
-  "description": "University ERP + Analytics Dashboard — PostgreSQL-first DBMS project with an Express API",
+  "description": "University ERP + Analytics Dashboard: PostgreSQL-first DBMS project with an Express API",
   "main": "src/index.js",
   "type": "commonjs",
   "scripts": {
-    "start": "node src/index.js",
-    "dev": "node --watch src/index.js",
+    "start": "node --liftoff-only --max-semi-space-size=1 --max-old-space-size=96 src/index.js",
+    "dev": "node --liftoff-only --max-semi-space-size=1 --max-old-space-size=96 --watch src/index.js",
     "db:setup": "node scripts/setup-db.js"
   },
   "engines": {
@@ -14,6 +14,7 @@
   },
   "license": "MIT",
   "dependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "chart.js": "^4.6.3",
     "dotenv": "^18.0.10",
     "express": "^4.22.3",
