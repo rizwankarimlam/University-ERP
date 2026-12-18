@@ -146,9 +146,9 @@ Other triggers:
 
 The app runs in two modes:
 
-- **Embedded:** no `DATABASE_URL`. The real PostgreSQL engine runs *inside* the Node process
-  through [PGlite](https://pglite.dev) (PostgreSQL compiled to WebAssembly). Every start runs `db/init/*.sql` to build fresh demo data.
-  Nothing else needs to be installed.
+- **Embedded:** no `DATABASE_URL`. The app starts its own PostgreSQL 16 server in a temp folder
+  ([embedded-postgres](https://github.com/leinelissen/embedded-postgres) ships the real binaries),
+  runs `db/init/*.sql` to build fresh demo data and deletes it on exit. Nothing else needs to be installed.
 - **Server:** `DATABASE_URL` is set. The app connects to your own PostgreSQL 13+ server. Use this for
   `psql`, the concurrency and security demos, or to keep data between restarts.
 
@@ -157,7 +157,7 @@ The app runs in two modes:
 ```bash
 cd server
 npm install
-npm start                     # http://localhost:3000 (embedded PostgreSQL)
+npm start                     # http://localhost:3000 (embedded PostgreSQL 16, Linux/macOS/Windows)
 ```
 
 ### Option B: your own PostgreSQL server
@@ -189,8 +189,8 @@ docker compose up --build     # PostgreSQL 16 + the app, http://localhost:3000
 | Health Check Path | `/api/health` |
 | Instance Type | Free |
 
-No database service is needed, because the embedded PostgreSQL builds the demo data at start-up
-(about 6 s, and it fits in the free plan's 512 MB thanks to the V8 flags in `npm start`).
+No database service or secret is needed: the embedded PostgreSQL server builds the demo data at
+start-up in a few seconds and stays well inside the free plan's 512 MB.
 The free plan sleeps after 15 minutes without visitors. The next visit wakes it in about a minute with fresh demo data.
 
 ---
@@ -263,7 +263,7 @@ university-erp/
 
 ## Tech stack
 
-**PostgreSQL 16** · **PGlite** (embedded PostgreSQL) · **Node.js / Express** · **node-postgres (pg)** · **Chart.js** · vanilla JS (no build step) · Docker
+**PostgreSQL 16** · **embedded-postgres** · **Node.js / Express** · **node-postgres (pg)** · **Chart.js** · vanilla JS (no build step) · Docker
 
 ## Data note
 

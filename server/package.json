@@ -5,18 +5,18 @@
   "main": "src/index.js",
   "type": "commonjs",
   "scripts": {
-    "start": "node --liftoff-only --max-semi-space-size=1 --max-old-space-size=96 src/index.js",
-    "dev": "node --liftoff-only --max-semi-space-size=1 --max-old-space-size=96 --watch src/index.js",
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
     "db:setup": "node scripts/setup-db.js"
   },
   "engines": {
-    "node": ">=18"
+    "node": "22.x"
   },
   "license": "MIT",
   "dependencies": {
-    "@electric-sql/pglite": "^0.6.3",
     "chart.js": "^4.6.3",
     "dotenv": "^18.0.10",
+    "embedded-postgres": "16.16.0-beta.19",
     "express": "^4.22.3",
     "pg": "^8.23.1"
   }

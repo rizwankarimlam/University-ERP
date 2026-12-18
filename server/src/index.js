@@ -50,4 +50,10 @@ db.init().then(() => {
   process.exit(1);
 });
 
-process.on('SIGTERM', () => (server ? server.close(() => db.end()) : process.exit(0)));
+// Stop the embedded database cleanly too
+const shutdown = () => {
+  const done = () => db.end().catch(() => {}).finally(() => process.exit(0));
+  server ? server.close(done) : done();
+};
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);
