@@ -1,6 +1,6 @@
 # 🎓 UniERP: University ERP + Analytics Dashboard
 
-A **database-first** university management system built for a Database Management Systems course.
+A **database-first** university management system built as my lab project for the Database Management Systems (DBMS) Lab.
 PostgreSQL enforces the business rules (registration, prerequisites, seat limits, fees, auditing),
 and a small Express + Chart.js app sits on top to show it working.
 
